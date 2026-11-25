@@ -411,20 +411,18 @@ const workerConfig: WorkerConfig = {
       ...EDGE_PROBE,
       name: 'Comments',
       method: 'GET',
-      target: 'https://api.lishuyu.app/comments/health',
-      tooltip: 'Blog comments (LLM-moderated)',
+      target: 'https://blog.lishuyu.app/api/comments/health',
+      tooltip: 'Blog comments (LLM-moderated), served by the blog Worker',
     },
     {
       // /health says the Worker answers. This reads a thread from the database
-      // the way a page on the blog does, CORS included.
+      // the way a page on the blog does (same origin, so no CORS to check).
       id: 'commentthread',
       ...EDGE_PROBE,
-      name: 'Comments (read + CORS)',
+      name: 'Comments (read)',
       method: 'GET',
-      target: 'https://api.lishuyu.app/comments/posts/__uptime_probe__',
-      headers: { origin: 'https://blog.lishuyu.app' },
+      target: 'https://blog.lishuyu.app/api/comments/posts/__uptime_probe__',
       responseKeyword: '"comments"',
-      expectedHeaders: { 'access-control-allow-origin': 'https://blog.lishuyu.app' },
       tooltip: 'Blog comment thread as a reader gets it',
     },
     {
