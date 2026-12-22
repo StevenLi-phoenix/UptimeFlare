@@ -1,19 +1,19 @@
 import Head from 'next/head'
 
-import { Inter } from 'next/font/google'
 import { MonitorTarget } from '@/types/config'
 import { maintenances, pageConfig } from '@/uptime.config'
 import OverallStatus from '@/components/OverallStatus'
 import Header from '@/components/Header'
 import MonitorList from '@/components/MonitorList'
-import { Center, Text } from '@mantine/core'
 import MonitorDetail from '@/components/MonitorDetail'
+import Topology from '@/components/Topology'
 import Footer from '@/components/Footer'
 import { useTranslation } from 'react-i18next'
+import { flow, scene } from '@/util/visual'
+import { Draw } from '@/components/Visual'
 import { CompactedMonitorStateWrapper, getFromStore } from '@/worker/src/store'
 
 export const runtime = 'experimental-edge'
-const inter = Inter({ subsets: ['latin'] })
 
 export default function Home({
   compactedStateStr,
@@ -32,10 +32,17 @@ export default function Home({
   if (monitorId) {
     const monitor = monitors.find((monitor) => monitor.id === monitorId)
     if (!monitor || !state) {
-      return <Text fw={700}>{t('Monitor not found', { id: monitorId })}</Text>
+      return (
+        <div className="ut-embed">
+          <div className="lt-card lt-empty">
+            <Draw html={scene('search', { tone: 'warn', motion: 'sway' })} />
+            {t('Monitor not found', { id: monitorId })}
+          </div>
+        </div>
+      )
     }
     return (
-      <div style={{ maxWidth: '810px' }}>
+      <div className="ut-embed" style={{ maxWidth: '810px' }}>
         <MonitorDetail monitor={monitor} state={state} />
       </div>
     )
@@ -48,16 +55,31 @@ export default function Home({
         <link rel="icon" href={pageConfig.favicon ?? '/favicon.png'} />
       </Head>
 
-      <main className={inter.className}>
+      <main>
         <Header />
 
         {state.lastUpdate === 0 ? (
-          <Center>
-            <Text fw={700}>{t('Monitor State not defined')}</Text>
-          </Center>
+          <div className="ut-col">
+            <div className="lt-card lt-empty">
+              <Draw
+                className="ut-wide"
+                html={flow(
+                  t('Monitor State not defined'),
+                  [
+                    { icon: 'database', text: '', tone: 'bad' },
+                    { icon: 'browser', text: '' },
+                  ],
+                  ['off']
+                )}
+              />
+              {t('Monitor State not defined')}
+            </div>
+          </div>
         ) : (
-          <div>
-            <OverallStatus state={state} monitors={monitors} maintenances={maintenances} />
+          <div className="ut-stack">
+            <OverallStatus state={state} monitors={monitors} maintenances={maintenances}>
+              <Topology monitors={monitors} state={state} />
+            </OverallStatus>
             <MonitorList monitors={monitors} state={state} />
           </div>
         )}
@@ -84,6 +106,8 @@ export async function getServerSideProps() {
       statusPageLink: monitor?.statusPageLink,
       // @ts-ignore
       hideLatencyChart: monitor?.hideLatencyChart,
+      // the machine the others on the map run on
+      host: monitor.coreReport === true,
     }
   })
 

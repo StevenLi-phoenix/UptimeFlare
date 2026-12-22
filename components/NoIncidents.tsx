@@ -1,31 +1,16 @@
-import { Alert, Text } from '@mantine/core'
-import { IconInfoCircle } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import { scene } from '@/util/visual'
+import { Draw } from './Visual'
 
 export default function NoIncidentsAlert({ style }: { style?: React.CSSProperties }) {
   const { t } = useTranslation('common')
   return (
-    <Alert
-      icon={<IconInfoCircle />}
-      title={
-        <span
-          style={{
-            fontSize: '1rem',
-            fontWeight: 700,
-          }}
-        >
-          {t('No incidents in this month')}
-        </span>
-      }
-      color="gray"
-      withCloseButton={false}
-      style={{
-        position: 'relative',
-        margin: '16px auto 0 auto',
-        ...style,
-      }}
+    <div
+      className="lt-card lt-empty"
+      style={style}
+      title={t('There are no incidents for this month')}
     >
-      <Text>{t('There are no incidents for this month')}</Text>
-    </Alert>
+      <Draw html={scene('check', { tone: 'ok', label: t('No incidents in this month') })} />
+    </div>
   )
 }

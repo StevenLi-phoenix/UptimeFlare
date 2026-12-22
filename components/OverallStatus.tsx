@@ -1,6 +1,11 @@
-import { MaintenanceConfig, MonitorTarget } from '@/types/config'
-import { Center, Container, Title, Collapse, Button, Box } from '@mantine/core'
-import { IconCircleCheck, IconAlertCircle, IconPlus, IconMinus } from '@tabler/icons-react'
+import { MaintenanceConfig, MonitorState, MonitorTarget } from '@/types/config'
+import { Collapse } from '@mantine/core'
+import { IconCalendarTime, IconChevronDown, IconChevronUp, IconServer } from '@tabler/icons-react'
+import { scene } from '@/util/visual'
+import { Draw } from './Visual'
+import ProbeRing from './ProbeRing'
+import MonitorIcon from './MonitorIcon'
+import { focusMonitor } from '@/util/focus'
 import { useEffect, useState } from 'react'
 import MaintenanceAlert from './MaintenanceAlert'
 import { pageConfig } from '@/uptime.config'
@@ -20,24 +25,25 @@ export default function OverallStatus({
   state,
   maintenances,
   monitors,
+  children,
 }: {
-  state: { overallUp: number; overallDown: number; lastUpdate: number }
+  state: MonitorState
   maintenances: MaintenanceConfig[]
   monitors: MonitorTarget[]
+  /** The platform map, between the summary and the maintenance notices. */
+  children?: React.ReactNode
 }) {
   const { t } = useTranslation('common')
-  let group = pageConfig.group
-  let groupedMonitor = (group && Object.keys(group).length > 0) || false
-
   let statusString = ''
-  let icon = <IconAlertCircle style={{ width: 64, height: 64, color: '#b91c1c' }} />
+  let tone = 'warn'
   if (state.overallUp === 0 && state.overallDown === 0) {
     statusString = t('No data yet')
   } else if (state.overallUp === 0) {
     statusString = t('All systems not operational')
+    tone = 'bad'
   } else if (state.overallDown === 0) {
     statusString = t('All systems operational')
-    icon = <IconCircleCheck style={{ width: 64, height: 64, color: '#059669' }} />
+    tone = 'ok'
   } else {
     statusString = t('Some systems not operational', {
       down: state.overallDown,
@@ -85,53 +91,99 @@ export default function OverallStatus({
       ),
     }))
 
+  // Old data must not read as all clear (same threshold as the reload above)
+  const stale = currentTime - state.lastUpdate > 300
+  if (stale && tone === 'ok') tone = 'warn'
+
+  const total = state.overallUp + state.overallDown
+  const downMonitors = monitors.filter((m) => state.incident[m.id]?.slice(-1)[0]?.end === null)
+  // The state at a glance; which part broke is on the map below
+  let drawing: string
+  if (total === 0) {
+    drawing = scene('clock', { tone: 'warn', motion: 'beat', label: statusString })
+  } else if (state.overallDown > 0) {
+    drawing = scene('alert', { tone: tone as 'warn' | 'bad', label: statusString })
+  } else if (stale) {
+    drawing = scene('clock', { tone: 'warn', label: statusString })
+  } else {
+    drawing = scene('check', { tone: 'ok', label: statusString })
+  }
+
+  const upcomingLabel = `${t('upcoming maintenance', { count: upcomingMaintenances.length })} ${
+    expandUpcoming ? t('Hide') : t('Show')
+  }`
+
   return (
-    <Container size="md" mt="xl">
-      <Center>{icon}</Center>
-      <Title mt="sm" style={{ textAlign: 'center' }} order={1}>
-        {statusString}
-      </Title>
-      <Title mt="sm" style={{ textAlign: 'center', color: '#70778c' }} order={5}>
-        {t('Last updated on', {
-          date: new Date(state.lastUpdate * 1000).toLocaleString(),
-          seconds: currentTime - state.lastUpdate,
-        })}
-      </Title>
+    <div className="ut-col ut-stack">
+      <div className={`lt-hero lt-hero-${tone} ut-hero`} title={statusString}>
+        <h1 className="ut-sr">{statusString}</h1>
+        <Draw className="ut-hero-draw" html={drawing} />
+        {total > 0 && (
+          <p className="ut-figure" aria-hidden>
+            <IconServer />
+            <b>{state.overallUp}</b>
+            <small>/{total}</small>
+          </p>
+        )}
+        <span className="ut-probe-slot">
+          <ProbeRing lastUpdate={state.lastUpdate} now={currentTime} />
+        </span>
+        {downMonitors.length > 0 && (
+          <ul className="ut-down-list">
+            {downMonitors.slice(0, 6).map((m) => (
+              <li key={m.id}>
+                <button type="button" onClick={() => focusMonitor(m.id)}>
+                  <MonitorIcon id={m.id} />
+                  {m.name}
+                </button>
+              </li>
+            ))}
+            {downMonitors.length > 6 && (
+              <li
+                title={downMonitors
+                  .slice(6)
+                  .map((m) => m.name)
+                  .join(', ')}
+              >
+                +{downMonitors.length - 6}
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+
+      {children}
 
       {/* Upcoming Maintenance */}
       {upcomingMaintenances.length > 0 && (
-        <>
-          <Title mt="4px" style={{ textAlign: 'center', color: '#70778c' }} order={5}>
-            {t('upcoming maintenance', { count: upcomingMaintenances.length })}{' '}
-            <span
-              style={{ textDecoration: 'underline', cursor: 'pointer' }}
-              onClick={() => setExpandUpcoming(!expandUpcoming)}
-            >
-              {expandUpcoming ? t('Hide') : t('Show')}
-            </span>
-          </Title>
+        <div>
+          <button
+            type="button"
+            className="ut-pill"
+            aria-label={upcomingLabel}
+            title={upcomingLabel}
+            aria-expanded={expandUpcoming}
+            onClick={() => setExpandUpcoming(!expandUpcoming)}
+          >
+            <IconCalendarTime aria-hidden />
+            {upcomingMaintenances.length}
+            {expandUpcoming ? <IconChevronUp aria-hidden /> : <IconChevronDown aria-hidden />}
+          </button>
 
           <Collapse in={expandUpcoming}>
-            {upcomingMaintenances.map((maintenance, idx) => (
-              <MaintenanceAlert
-                key={`upcoming-${idx}`}
-                maintenance={maintenance}
-                style={{ maxWidth: groupedMonitor ? '897px' : '865px' }}
-                upcoming
-              />
-            ))}
+            <div className="ut-stack ut-upcoming">
+              {upcomingMaintenances.map((maintenance, idx) => (
+                <MaintenanceAlert key={`upcoming-${idx}`} maintenance={maintenance} upcoming />
+              ))}
+            </div>
           </Collapse>
-        </>
+        </div>
       )}
 
       {/* Active Maintenance */}
       {activeMaintenances.map((maintenance, idx) => (
-        <MaintenanceAlert
-          key={`active-${idx}`}
-          maintenance={maintenance}
-          style={{ maxWidth: groupedMonitor ? '897px' : '865px' }}
-        />
+        <MaintenanceAlert key={`active-${idx}`} maintenance={maintenance} />
       ))}
-    </Container>
+    </div>
   )
 }

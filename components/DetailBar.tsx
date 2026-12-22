@@ -4,6 +4,9 @@ import { Box, Tooltip, Modal } from '@mantine/core'
 import { useResizeObserver } from '@mantine/hooks'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { daySpans } from '@/util/days'
+import DayBand from './DayBand'
+import { IconAlertTriangle, IconClock, IconWifiOff } from '@tabler/icons-react'
 const moment = require('moment')
 require('moment-precise-range-plugin')
 
@@ -39,38 +42,27 @@ export default function DetailBar({
     const dayMonitorTime = overlapLen(dayStart, dayEnd, montiorStartTime, currentTime)
     let dayDownTime = 0
 
-    let incidentReasons: string[] = []
-
     for (let incident of state.incident[monitor.id]) {
       const incidentStart = incident.start[0]
       const incidentEnd = incident.end ?? currentTime
 
-      const overlap = overlapLen(dayStart, dayEnd, incidentStart, incidentEnd)
-      dayDownTime += overlap
-
-      // Incident history for the day
-      if (overlap > 0) {
-        for (let i = 0; i < incident.error.length; i++) {
-          let partStart = incident.start[i]
-          let partEnd =
-            i === incident.error.length - 1 ? incident.end ?? currentTime : incident.start[i + 1]
-          partStart = Math.max(partStart, dayStart)
-          partEnd = Math.min(partEnd, dayEnd)
-
-          if (overlapLen(dayStart, dayEnd, partStart, partEnd) > 0) {
-            const startStr = new Date(partStart * 1000).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-            const endStr = new Date(partEnd * 1000).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-            incidentReasons.push(`[${startStr}-${endStr}] ${incident.error[i]}`)
-          }
-        }
-      }
+      dayDownTime += overlapLen(dayStart, dayEnd, incidentStart, incidentEnd)
     }
+
+    const spans = daySpans(state.incident[monitor.id], dayStart, currentTime)
+    const band = (
+      <DayBand
+        dayStart={dayStart}
+        from={Math.max(dayStart, montiorStartTime)}
+        to={Math.min(dayEnd, currentTime)}
+        spans={spans}
+      />
+    )
+    const clock = (time: number) =>
+      new Date(time * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    const incidentReasons = spans.map(
+      (span) => `[${clock(span.from)}-${clock(span.to)}] ${span.error}`
+    )
 
     const dayPercent = (((dayMonitorTime - dayDownTime) / dayMonitorTime) * 100).toPrecision(4)
 
@@ -81,45 +73,40 @@ export default function DetailBar({
         events={{ hover: true, focus: false, touch: true }}
         label={
           Number.isNaN(Number(dayPercent)) ? (
-            t('No Data')
+            <span className="ut-tip" aria-label={t('No Data')}>
+              <IconWifiOff aria-hidden />
+              {new Date(dayStart * 1000).toLocaleDateString()}
+            </span>
           ) : (
             <>
               <div>
-                {t('percent at date', {
-                  percent: dayPercent,
-                  date: new Date(dayStart * 1000).toLocaleDateString(),
-                })}
+                <b>{dayPercent}%</b> · {new Date(dayStart * 1000).toLocaleDateString()}
               </div>
               {dayDownTime > 0 && (
-                <div>
-                  {t('Down for', {
+                <div
+                  className="ut-tip"
+                  aria-label={t('Down for', {
                     duration: moment.preciseDiff(moment(0), moment(dayDownTime * 1000)),
                   })}
+                >
+                  <IconClock aria-hidden />
+                  {moment.preciseDiff(moment(0), moment(dayDownTime * 1000))}
                 </div>
               )}
+              {band}
             </>
           )
         }
       >
         <div
-          style={{
-            height: '20px',
-            width: '7px',
-            background: getColor(dayPercent, false),
-            borderRadius: '2px',
-            marginLeft: '1px',
-            marginRight: '1px',
-          }}
+          className={dayDownTime > 0 ? 'ut-bar ut-bar-clickable' : 'ut-bar'}
+          style={{ background: getColor(dayPercent, false) }}
           onClick={() => {
             if (dayDownTime > 0) {
-              setModalTitle(
-                t('incidents at', {
-                  name: monitor.name,
-                  date: new Date(dayStart * 1000).toLocaleDateString(),
-                })
-              )
+              setModalTitle(`${monitor.name} · ${new Date(dayStart * 1000).toLocaleDateString()}`)
               setModelContent(
                 <>
+                  {band}
                   {incidentReasons.map((reason, index) => (
                     <div key={index}>{reason}</div>
                   ))}
@@ -138,21 +125,17 @@ export default function DetailBar({
       <Modal
         opened={modalOpened}
         onClose={() => setModalOpened(false)}
-        title={modalTitle}
+        title={
+          <span className="ut-tip">
+            <IconAlertTriangle className="ut-down" aria-hidden />
+            {modalTitle}
+          </span>
+        }
         size={'40em'}
       >
         {modelContent}
       </Modal>
-      <Box
-        style={{
-          display: 'flex',
-          flexWrap: 'nowrap',
-          marginTop: '10px',
-          marginBottom: '5px',
-        }}
-        visibleFrom="540"
-        ref={barRef}
-      >
+      <Box className="ut-bars" visibleFrom="540" ref={barRef}>
         {uptimePercentBars.slice(Math.floor(Math.max(9 * 90 - barRect.width, 0) / 9), 90)}
       </Box>
     </>

@@ -1,33 +1,50 @@
+/* page top: a pale band with the wordmark and plain links (console service page) */
 .header {
-  height: rem(56px);
-  margin-bottom: rem(100px);
-  background-color: var(--mantine-color-body);
-  border-bottom: rem(1px) solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  margin-bottom: 32px;
+  background: var(--lt-side);
 }
 
 .inner {
-  height: rem(56px);
+  box-sizing: border-box;
+  max-width: 880px;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 0 16px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
 .link {
-  display: block;
-  line-height: 1;
-  padding: rem(8px) rem(12px);
-  border-radius: var(--mantine-radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--lt-ink);
+  font-size: 14px;
   text-decoration: none;
-  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-0));
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 500;
 
-  @mixin hover {
-    background-color: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+  &:hover {
+    background: var(--lt-hover);
+    color: var(--lt-ink);
   }
 
-  [data-mantine-color-scheme] &[data-active] {
-    background-color: var(--mantine-color-blue-filled);
-    color: var(--mantine-color-white);
+  &[data-active] {
+    border-color: var(--lt-border);
+    border-radius: 999px;
+    background: var(--lt-bg);
+  }
+
+  &[aria-current='page'] {
+    background: var(--lt-muted);
+    font-weight: 500;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 40px;
   }
 }

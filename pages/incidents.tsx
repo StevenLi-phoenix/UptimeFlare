@@ -1,18 +1,19 @@
 import Head from 'next/head'
 
-import { Inter } from 'next/font/google'
 import { MaintenanceConfig, MonitorTarget } from '@/types/config'
 import { maintenances, pageConfig } from '@/uptime.config'
 import Header from '@/components/Header'
-import { Box, Button, Center, Container, Group, Select } from '@mantine/core'
+import { Select } from '@mantine/core'
 import Footer from '@/components/Footer'
 import { useEffect, useState } from 'react'
-import MaintenanceAlert from '@/components/MaintenanceAlert'
-import NoIncidentsAlert from '@/components/NoIncidents'
+import IncidentHistory from '@/components/IncidentHistory'
+import { History, readHistory } from '@/util/outages'
+import { getFromStore } from '@/worker/src/store'
+import { overlapsMonth } from '@/util/month'
 import { useTranslation } from 'react-i18next'
+import { IconCalendar, IconChevronLeft, IconChevronRight, IconServer } from '@tabler/icons-react'
 
 export const runtime = 'experimental-edge'
-const inter = Inter({ subsets: ['latin'] })
 
 function getSelectedMonth() {
   const hash = window.location.hash.replace('#', '')
@@ -28,12 +29,9 @@ function filterIncidentsByMonth(
   monthStr: string,
   monitors: MonitorTarget[]
 ): (Omit<MaintenanceConfig, 'monitors'> & { monitors: MonitorTarget[] })[] {
+  // every event that touches the month, so one still running from last month is not lost
   return incidents
-    .filter((incident) => {
-      const d = new Date(incident.start)
-      const incidentMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
-      return incidentMonth === monthStr
-    })
+    .filter((incident) => overlapsMonth(incident, monthStr, Date.now()))
     .map((e) => ({
       ...e,
       monitors: (e.monitors || []).map((e) => monitors.find((mon) => mon.id === e)!),
@@ -54,7 +52,13 @@ function getPrevNextMonth(monthStr: string) {
   }
 }
 
-export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] }) {
+export default function IncidentsPage({
+  monitors,
+  history,
+}: {
+  monitors: MonitorTarget[]
+  history: History
+}) {
   const { t } = useTranslation('common')
   const [selectedMonitor, setSelectedMonitor] = useState<string | null>('')
   const [selectedMonth, setSelectedMonth] = useState(getSelectedMonth())
@@ -67,7 +71,7 @@ export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] 
 
   const filteredIncidents = filterIncidentsByMonth(maintenances, selectedMonth, monitors)
   const monitorFilteredIncidents = selectedMonitor
-    ? filteredIncidents.filter((i) => i.monitors.find((e) => e.id === selectedMonitor))
+    ? filteredIncidents.filter((i) => i.monitors.find((e) => e?.id === selectedMonitor))
     : filteredIncidents
 
   const { prev, next } = getPrevNextMonth(selectedMonth)
@@ -87,46 +91,51 @@ export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] 
         <link rel="icon" href={pageConfig.favicon ?? '/favicon.png'} />
       </Head>
 
-      <main className={inter.className}>
-        <Header
-          style={{
-            marginBottom: '40px',
-          }}
-        />
-        <Center>
-          <Container size="md" style={{ width: '100%' }}>
-            <Group justify="end" mb="md">
-              <Select
-                placeholder={t('Select monitor')}
-                data={monitorOptions}
-                value={selectedMonitor}
-                onChange={setSelectedMonitor}
-                clearable
-                style={{ maxWidth: 300, float: 'right' }}
-              />
-            </Group>
-            <Box>
-              {monitorFilteredIncidents.length === 0 ? (
-                <NoIncidentsAlert />
-              ) : (
-                monitorFilteredIncidents.map((incident, i) => (
-                  <MaintenanceAlert key={i} maintenance={incident} />
-                ))
-              )}
-            </Box>
-            <Group justify="space-between" mt="md">
-              <Button variant="default" onClick={() => (window.location.hash = prev)}>
-                {t('Backwards')}
-              </Button>
-              <Box style={{ alignSelf: 'center', fontWeight: 500, fontSize: 18 }}>
-                {selectedMonth}
-              </Box>
-              <Button variant="default" onClick={() => (window.location.hash = next)}>
-                {t('Forward')}
-              </Button>
-            </Group>
-          </Container>
-        </Center>
+      <main>
+        <Header />
+        <div className="ut-col ut-stack">
+          <h1 className="lt-title">{t('Incidents')}</h1>
+          <div className="ut-toolbar">
+            <div className="ut-month">
+              <button
+                type="button"
+                className="lt-icon-btn"
+                aria-label={t('Backwards')}
+                title={t('Backwards')}
+                onClick={() => (window.location.hash = prev)}
+              >
+                <IconChevronLeft aria-hidden />
+              </button>
+              <IconCalendar aria-hidden />
+              <b>{selectedMonth}</b>
+              <button
+                type="button"
+                className="lt-icon-btn"
+                aria-label={t('Forward')}
+                title={t('Forward')}
+                onClick={() => (window.location.hash = next)}
+              >
+                <IconChevronRight aria-hidden />
+              </button>
+            </div>
+            <Select
+              leftSection={<IconServer size={16} aria-hidden />}
+              placeholder={t('All')}
+              aria-label={t('Select monitor')}
+              data={monitorOptions}
+              value={selectedMonitor}
+              onChange={setSelectedMonitor}
+              clearable
+            />
+          </div>
+          <IncidentHistory
+            month={selectedMonth}
+            monitor={selectedMonitor}
+            monitors={monitors}
+            maintenances={monitorFilteredIncidents}
+            history={history}
+          />
+        </div>
         <Footer />
       </main>
     </>
@@ -140,5 +149,16 @@ export async function getServerSideProps() {
     id: monitor.id,
     name: monitor.name,
   })) as MonitorTarget[]
-  return { props: { monitors } }
+  // Outages: only their times and a shortened reason go to the client, less than the index page
+  let history = readHistory(undefined, [], 0)
+  try {
+    const stored = await getFromStore(process.env as any, 'state')
+    const state = stored ? JSON.parse(stored) : null
+    const ids = monitors.map((monitor) => monitor.id)
+    history = readHistory(state?.incident, ids, state?.lastUpdate)
+  } catch (e) {
+    // the maintenance notices must still show when the store is unreachable
+    console.log('incidents: cannot read monitor state: ' + e)
+  }
+  return { props: { monitors, history } }
 }
