@@ -569,28 +569,46 @@ button.ut-node.is-dim:hover {
     var(--lt-border-strong) 4px 5px
   );
 }
-.ut-strip-outage {
+/* a day something was down: the whole column is the button */
+.ut-day-bar {
   position: absolute;
-  top: 11px;
-  min-width: 4px;
-  height: 14px;
-  border-radius: 999px;
-  background: var(--lt-red);
-}
-/* still down: its end sits on the now line and pulses there */
-.ut-strip-outage.is-ongoing {
-  z-index: 3;
-}
-.ut-strip-outage .lt-live {
-  position: absolute;
-  top: 3px;
-  right: -3px;
-}
-.ut-bar-event.is-down > span {
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: transparent;
+  cursor: pointer;
 }
-.ut-bar-event.is-down:hover > span {
-  box-shadow: 0 0 0 2px var(--lt-red);
+.ut-day-bar > span {
+  position: relative;
+  width: 60%;
+  max-width: 14px;
+  min-height: 5px;
+  border-radius: 3px 3px 0 0;
+  background: var(--lt-red);
+  transform-origin: bottom;
+  animation: ut-bar-up 0.6s var(--lt-ease) backwards;
+}
+.ut-day-bar.is-brief > span {
+  background: var(--lt-amber);
+}
+.ut-day-bar:hover {
+  background: color-mix(in srgb, var(--lt-ink) 6%, transparent);
+}
+.ut-day-bar .lt-live {
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 4px);
+  margin: 0;
+}
+@keyframes ut-bar-up {
+  from {
+    transform: scaleY(0);
+  }
 }
 .ut-legend {
   display: flex;
@@ -616,6 +634,10 @@ button.ut-node.is-dim:hover {
 }
 .ut-legend .is-down::before {
   background: var(--lt-red);
+}
+.ut-legend .is-brief::before {
+  border-radius: 2px;
+  background: var(--lt-amber);
 }
 .ut-legend .is-maint::before {
   background: var(--lt-amber);
@@ -696,6 +718,22 @@ button.ut-node.is-dim:hover {
 .ut-outage .ut-when,
 .ut-reasons {
   padding-left: 36px;
+}
+/* a day of brief outages: amber ticks on 24 hours */
+.ut-brief .ut-when {
+  align-items: flex-start;
+}
+.ut-brief .ut-day {
+  width: min(360px, 100%);
+  flex: 0 1 360px;
+  margin-top: 5px;
+  color: var(--lt-text-2);
+}
+.ut-brief .ut-day-band {
+  background: var(--lt-bg);
+}
+.ut-brief .ut-day-off {
+  background: var(--lt-amber);
 }
 .ut-track-down i {
   width: 100%;
