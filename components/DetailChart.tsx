@@ -5,7 +5,6 @@ import {
   LinearScale,
   PointElement,
   LineElement,
-  Title,
   Tooltip as ChartTooltip,
   Legend,
   TimeScale,
@@ -13,7 +12,6 @@ import {
 import 'chartjs-adapter-moment'
 import { MonitorState, MonitorTarget } from '@/types/config'
 import { codeToCountry } from '@/util/iata'
-import { useTranslation } from 'react-i18next'
 import { useComputedColorScheme } from '@mantine/core'
 
 ChartJS.register(
@@ -21,7 +19,6 @@ ChartJS.register(
   LinearScale,
   PointElement,
   LineElement,
-  Title,
   ChartTooltip,
   Legend,
   TimeScale
@@ -34,7 +31,6 @@ export default function DetailChart({
   monitor: MonitorTarget
   state: MonitorState
 }) {
-  const { t } = useTranslation('common')
   // A canvas cannot use var(): read the tokens, and render again when the system scheme flips
   useComputedColorScheme('light')
   const tokens = getComputedStyle(document.documentElement)
@@ -91,12 +87,6 @@ export default function DetailChart({
       legend: {
         display: false,
       },
-      title: {
-        display: true,
-        text: t('Response times'),
-        align: 'start' as const,
-        font: { weight: 'normal' as const },
-      },
     },
     scales: {
       x: {
@@ -106,6 +96,9 @@ export default function DetailChart({
           maxRotation: 0,
           autoSkip: true,
         },
+      },
+      y: {
+        ticks: { callback: (value: string | number) => `${value}ms` },
       },
     },
   }

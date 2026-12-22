@@ -4,6 +4,7 @@ import { Box, Tooltip, Modal } from '@mantine/core'
 import { useResizeObserver } from '@mantine/hooks'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { IconAlertTriangle, IconClock, IconWifiOff } from '@tabler/icons-react'
 const moment = require('moment')
 require('moment-precise-range-plugin')
 
@@ -81,20 +82,24 @@ export default function DetailBar({
         events={{ hover: true, focus: false, touch: true }}
         label={
           Number.isNaN(Number(dayPercent)) ? (
-            t('No Data')
+            <span className="ut-tip" aria-label={t('No Data')}>
+              <IconWifiOff aria-hidden />
+              {new Date(dayStart * 1000).toLocaleDateString()}
+            </span>
           ) : (
             <>
               <div>
-                {t('percent at date', {
-                  percent: dayPercent,
-                  date: new Date(dayStart * 1000).toLocaleDateString(),
-                })}
+                <b>{dayPercent}%</b> · {new Date(dayStart * 1000).toLocaleDateString()}
               </div>
               {dayDownTime > 0 && (
-                <div>
-                  {t('Down for', {
+                <div
+                  className="ut-tip"
+                  aria-label={t('Down for', {
                     duration: moment.preciseDiff(moment(0), moment(dayDownTime * 1000)),
                   })}
+                >
+                  <IconClock aria-hidden />
+                  {moment.preciseDiff(moment(0), moment(dayDownTime * 1000))}
                 </div>
               )}
             </>
@@ -106,12 +111,7 @@ export default function DetailBar({
           style={{ background: getColor(dayPercent, false) }}
           onClick={() => {
             if (dayDownTime > 0) {
-              setModalTitle(
-                t('incidents at', {
-                  name: monitor.name,
-                  date: new Date(dayStart * 1000).toLocaleDateString(),
-                })
-              )
+              setModalTitle(`${monitor.name} · ${new Date(dayStart * 1000).toLocaleDateString()}`)
               setModelContent(
                 <>
                   {incidentReasons.map((reason, index) => (
@@ -132,7 +132,12 @@ export default function DetailBar({
       <Modal
         opened={modalOpened}
         onClose={() => setModalOpened(false)}
-        title={modalTitle}
+        title={
+          <span className="ut-tip">
+            <IconAlertTriangle className="ut-down" aria-hidden />
+            {modalTitle}
+          </span>
+        }
         size={'40em'}
       >
         {modelContent}

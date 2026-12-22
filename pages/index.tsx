@@ -8,6 +8,8 @@ import MonitorList from '@/components/MonitorList'
 import MonitorDetail from '@/components/MonitorDetail'
 import Footer from '@/components/Footer'
 import { useTranslation } from 'react-i18next'
+import { flow, scene } from '@/util/visual'
+import { Draw } from '@/components/Visual'
 import { CompactedMonitorStateWrapper, getFromStore } from '@/worker/src/store'
 
 export const runtime = 'experimental-edge'
@@ -31,7 +33,8 @@ export default function Home({
     if (!monitor || !state) {
       return (
         <div className="ut-embed">
-          <div className="lt-notice lt-notice-warning">
+          <div className="lt-card lt-empty">
+            <Draw html={scene('search', { tone: 'warn', motion: 'sway' })} />
             {t('Monitor not found', { id: monitorId })}
           </div>
         </div>
@@ -56,7 +59,20 @@ export default function Home({
 
         {state.lastUpdate === 0 ? (
           <div className="ut-col">
-            <div className="lt-notice lt-notice-warning">{t('Monitor State not defined')}</div>
+            <div className="lt-card lt-empty">
+              <Draw
+                className="ut-wide"
+                html={flow(
+                  t('Monitor State not defined'),
+                  [
+                    { icon: 'database', text: '', tone: 'bad' },
+                    { icon: 'browser', text: '' },
+                  ],
+                  ['off']
+                )}
+              />
+              {t('Monitor State not defined')}
+            </div>
           </div>
         ) : (
           <div className="ut-stack">

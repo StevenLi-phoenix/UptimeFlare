@@ -1,5 +1,6 @@
 import { MonitorState, MonitorTarget } from '@/types/config'
 import { Accordion } from '@mantine/core'
+import { IconAlertCircle, IconCircleCheck } from '@tabler/icons-react'
 import MonitorDetail from './MonitorDetail'
 import { pageConfig } from '@/uptime.config'
 import { useEffect, useState } from 'react'
@@ -29,6 +30,27 @@ function getStatusTone(state: MonitorState, ids: string[]) {
   } else {
     return 'lt-badge-amber'
   }
+}
+
+function GroupCount({
+  tone,
+  up,
+  total,
+  label,
+}: {
+  tone: string
+  up: number
+  total: number
+  label: string
+}) {
+  const text = `${up}/${total} ${label}`
+  const Icon = tone ? IconAlertCircle : IconCircleCheck
+  return (
+    <span className={`lt-badge ${tone}`} title={text} aria-label={text}>
+      <Icon aria-hidden />
+      {up}/{total}
+    </span>
+  )
 }
 
 export default function MonitorList({
@@ -69,10 +91,12 @@ export default function MonitorList({
             <Accordion.Control>
               <div className="ut-group-head">
                 <div>{groupName}</div>
-                <span className={`lt-badge ${getStatusTone(state, group[groupName])}`}>
-                  {group[groupName].length - countDownCount(state, group[groupName])}/
-                  {group[groupName].length} {t('Operational')}
-                </span>
+                <GroupCount
+                  tone={getStatusTone(state, group[groupName])}
+                  up={group[groupName].length - countDownCount(state, group[groupName])}
+                  total={group[groupName].length}
+                  label={t('Operational')}
+                />
               </div>
             </Accordion.Control>
             <Accordion.Panel>

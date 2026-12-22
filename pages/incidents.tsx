@@ -3,12 +3,13 @@ import Head from 'next/head'
 import { MaintenanceConfig, MonitorTarget } from '@/types/config'
 import { maintenances, pageConfig } from '@/uptime.config'
 import Header from '@/components/Header'
-import { Button, Select } from '@mantine/core'
+import { Select } from '@mantine/core'
 import Footer from '@/components/Footer'
 import { useEffect, useState } from 'react'
 import MaintenanceAlert from '@/components/MaintenanceAlert'
 import NoIncidentsAlert from '@/components/NoIncidents'
 import { useTranslation } from 'react-i18next'
+import { IconCalendar, IconChevronLeft, IconChevronRight, IconServer } from '@tabler/icons-react'
 
 export const runtime = 'experimental-edge'
 
@@ -91,16 +92,30 @@ export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] 
           <h1 className="lt-title">{t('Incidents')}</h1>
           <div className="ut-toolbar">
             <div className="ut-month">
-              <Button variant="default" onClick={() => (window.location.hash = prev)}>
-                {t('Backwards')}
-              </Button>
+              <button
+                type="button"
+                className="lt-icon-btn"
+                aria-label={t('Backwards')}
+                title={t('Backwards')}
+                onClick={() => (window.location.hash = prev)}
+              >
+                <IconChevronLeft aria-hidden />
+              </button>
+              <IconCalendar aria-hidden />
               <b>{selectedMonth}</b>
-              <Button variant="default" onClick={() => (window.location.hash = next)}>
-                {t('Forward')}
-              </Button>
+              <button
+                type="button"
+                className="lt-icon-btn"
+                aria-label={t('Forward')}
+                title={t('Forward')}
+                onClick={() => (window.location.hash = next)}
+              >
+                <IconChevronRight aria-hidden />
+              </button>
             </div>
             <Select
-              placeholder={t('Select monitor')}
+              leftSection={<IconServer size={16} aria-hidden />}
+              placeholder={t('All')}
               aria-label={t('Select monitor')}
               data={monitorOptions}
               value={selectedMonitor}

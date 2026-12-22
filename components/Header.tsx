@@ -3,10 +3,14 @@ import classes from '@/styles/Header.module.css'
 import { pageConfig } from '@/uptime.config'
 import { PageConfigLink } from '@/types/config'
 import { useTranslation } from 'react-i18next'
+import { IconBrandGithub, IconFileText, IconHistory } from '@tabler/icons-react'
 
 export default function Header({ style }: { style?: React.CSSProperties }) {
   const { t } = useTranslation('common')
   const linkToElement = (link: PageConfigLink, i: number) => {
+    // GitHub's mark says it alone; other links keep their word beside an icon
+    const github = link.link.startsWith('https://github.com/')
+    const Icon = github ? IconBrandGithub : link.link === '/incidents' ? IconHistory : IconFileText
     return (
       <a
         key={i}
@@ -14,9 +18,12 @@ export default function Header({ style }: { style?: React.CSSProperties }) {
         target={link.link.startsWith('/') ? undefined : '_blank'}
         className={classes.link}
         data-active={link.highlight}
+        aria-label={github ? link.label : undefined}
+        title={github ? link.label : undefined}
         aria-current={link.link === location.pathname ? 'page' : undefined}
       >
-        {link.label}
+        <Icon aria-hidden size={18} stroke={1.8} />
+        {!github && link.label}
       </a>
     )
   }

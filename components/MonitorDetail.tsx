@@ -3,9 +3,11 @@ import { MonitorState, MonitorTarget } from '@/types/config'
 import {
   IconAlertCircle,
   IconAlertTriangle,
-  IconChartLine,
   IconCircleCheck,
+  IconWifiOff,
 } from '@tabler/icons-react'
+import { spark } from '@/util/visual'
+import { Draw } from './Visual'
 import DetailChart from './DetailChart'
 import DetailBar from './DetailBar'
 import { getColor } from '@/util/color'
@@ -32,15 +34,18 @@ export default function MonitorDetail({
         <div className="ut-monitor-head">
           <span className="ut-name">{monitor.name}</span>
         </div>
-        <p className="ut-nodata">{t('No data available')}</p>
+        <p className="ut-nodata">
+          <IconWifiOff aria-hidden />
+          {t('No data available')}
+        </p>
       </div>
     )
 
   const isDown = state.incident[monitor.id].slice(-1)[0].end === null
   let statusIcon = isDown ? (
-    <IconAlertCircle className="ut-down" />
+    <IconAlertCircle className="ut-down ut-pulse" role="img" aria-label="Down" />
   ) : (
-    <IconCircleCheck className="ut-up" />
+    <IconCircleCheck className="ut-up" role="img" aria-label={t('Operational')} />
   )
 
   // Hide real status icon if monitor is in maintenance
@@ -48,7 +53,14 @@ export default function MonitorDetail({
   const hasMaintenance = maintenances
     .filter((m) => now >= new Date(m.start) && (!m.end || now <= new Date(m.end)))
     .find((maintenance) => maintenance.monitors?.includes(monitor.id))
-  if (hasMaintenance) statusIcon = <IconAlertTriangle className="ut-maint" />
+  if (hasMaintenance)
+    statusIcon = (
+      <IconAlertTriangle
+        className="ut-maint ut-pulse"
+        role="img"
+        aria-label={t('Scheduled Maintenance')}
+      />
+    )
 
   let totalTime = Date.now() / 1000 - state.incident[monitor.id][0].start[0]
   let downTime = 0
@@ -57,6 +69,11 @@ export default function MonitorDetail({
   }
 
   const uptimePercent = (((totalTime - downTime) / totalTime) * 100).toPrecision(4)
+
+  // Every third point is enough for a 64px line
+  const trend = state.latency[monitor.id]
+    .filter((_, i, all) => (all.length - 1 - i) % 3 === 0)
+    .map((point) => point.ping)
 
   // Conditionally render monitor name with or without hyperlink based on monitor.url presence
   const monitorNameElement = (
@@ -82,20 +99,28 @@ export default function MonitorDetail({
         )}
 
         <span className="ut-monitor-end">
-          <span className="ut-percent" style={{ color: getColor(uptimePercent, true) }}>
-            {t('Overall', { percent: uptimePercent })}
+          <span
+            className="ut-percent"
+            style={{ color: getColor(uptimePercent, true) }}
+            title={t('Overall', { percent: uptimePercent })}
+            aria-label={t('Overall', { percent: uptimePercent })}
+          >
+            {uptimePercent}%
           </span>
           {monitor.hideLatencyChart ? (
-            <span className="ut-icon-space" />
+            <span className="ut-spark-space" />
           ) : (
+            // the latency trend is the button that opens the full chart
             <button
               type="button"
-              className="lt-icon-btn"
+              className="ut-spark"
               aria-label={t('Response times')}
+              title={t('Response times')}
               aria-expanded={chartOpened}
               onClick={() => setChartOpened(!chartOpened)}
             >
-              <IconChartLine aria-hidden />
+              <Draw html={spark(trend, { width: 64, height: 24 })} />
+              <span>{trend[trend.length - 1]}ms</span>
             </button>
           )}
         </span>
