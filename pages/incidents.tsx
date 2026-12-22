@@ -35,8 +35,7 @@ function filterIncidentsByMonth(
     })
     .map((e) => ({
       ...e,
-      // a maintenance may name a monitor that has since been removed
-      monitors: monitors.filter((mon) => e.monitors?.includes(mon.id)),
+      monitors: (e.monitors || []).map((e) => monitors.find((mon) => mon.id === e)!),
     }))
     .sort((a, b) => (new Date(a.start) > new Date(b.start) ? -1 : 1))
 }
@@ -67,7 +66,7 @@ export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] 
 
   const filteredIncidents = filterIncidentsByMonth(maintenances, selectedMonth, monitors)
   const monitorFilteredIncidents = selectedMonitor
-    ? filteredIncidents.filter((i) => i.monitors.find((e) => e.id === selectedMonitor))
+    ? filteredIncidents.filter((i) => i.monitors.find((e) => e?.id === selectedMonitor))
     : filteredIncidents
 
   const { prev, next } = getPrevNextMonth(selectedMonth)

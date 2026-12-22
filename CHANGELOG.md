@@ -12,7 +12,7 @@ All notable changes to this fork are documented here. Format: [Keep a Changelog]
 
 ### Fixed
 
-- The incidents page no longer crashes when a maintenance names a monitor that is not in the config.
+- The incidents page no longer crashes when it is filtered by monitor and a maintenance names one that is not in the config.
 
 ### Added
 
