@@ -41,5 +41,12 @@
   "Down": "Ausgefallen",
   "Next update in": "Nächste Aktualisierung in {{time}}",
   "Timeline": "Zeitleiste",
-  "Now": "Jetzt"
+  "Now": "Jetzt",
+  "Outage": "Ausfall",
+  "Ongoing": "Andauernd",
+  "Maintenance": "Wartung",
+  "No data before": "Keine Daten vor dem {{date}}",
+  "No data for this month": "Keine Daten für diesen Monat",
+  "Newer": "Neuere",
+  "Older": "Ältere"
 }

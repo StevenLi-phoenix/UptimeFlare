@@ -41,5 +41,12 @@
   "Down": "Hors service",
   "Next update in": "Prochaine mise à jour dans {{time}}",
   "Timeline": "Chronologie",
-  "Now": "Maintenant"
+  "Now": "Maintenant",
+  "Outage": "Panne",
+  "Ongoing": "En cours",
+  "Maintenance": "Maintenance",
+  "No data before": "Aucune donnée avant le {{date}}",
+  "No data for this month": "Aucune donnée pour ce mois",
+  "Newer": "Plus récents",
+  "Older": "Plus anciens"
 }

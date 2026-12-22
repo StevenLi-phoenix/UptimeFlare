@@ -41,5 +41,12 @@
   "Down": "離線",
   "Next update in": "{{time}} 後更新",
   "Timeline": "時間軸",
-  "Now": "現在"
+  "Now": "現在",
+  "Outage": "故障",
+  "Ongoing": "進行中",
+  "Maintenance": "維護",
+  "No data before": "{{date}} 之前沒有資料",
+  "No data for this month": "本月沒有資料",
+  "Newer": "較新",
+  "Older": "較舊"
 }

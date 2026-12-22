@@ -1,18 +1,19 @@
 import { getColor } from '@/util/color'
+import { ringShare } from '@/util/uptime'
 
-const R = 6
+const R = 7
 const LENGTH = 2 * Math.PI * R
 
-/** A share of a circle beside the figure; any downtime at all leaves a visible gap. */
+/** The share of a circle beside the figure. */
 export default function UptimeRing({ percent }: { percent: number }) {
   if (!Number.isFinite(percent)) return null
-  const share = percent >= 100 ? 1 : Math.max(0, Math.min(percent / 100, 0.9))
+  const share = ringShare(percent)
   return (
-    <svg className="ut-ring" viewBox="0 0 16 16" width="16" height="16" aria-hidden>
-      <circle cx="8" cy="8" r={R} />
+    <svg className="ut-ring" viewBox="0 0 18 18" width="18" height="18" aria-hidden>
+      {/* no track behind it: the gap is the page showing through */}
       <circle
-        cx="8"
-        cy="8"
+        cx="9"
+        cy="9"
         r={R}
         style={{
           stroke: getColor(percent, false),

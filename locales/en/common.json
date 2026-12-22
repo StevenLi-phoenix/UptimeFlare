@@ -41,5 +41,12 @@
   "Down": "Down",
   "Next update in": "Next update in {{time}}",
   "Timeline": "Timeline",
-  "Now": "Now"
+  "Now": "Now",
+  "Outage": "Outage",
+  "Ongoing": "Ongoing",
+  "Maintenance": "Maintenance",
+  "No data before": "No data before {{date}}",
+  "No data for this month": "No data for this month",
+  "Newer": "Newer",
+  "Older": "Older"
 }

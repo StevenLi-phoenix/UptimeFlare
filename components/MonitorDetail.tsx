@@ -2,6 +2,7 @@ import { MonitorState, MonitorTarget } from '@/types/config'
 import { IconExclamationMark, IconTool, IconWifiOff } from '@tabler/icons-react'
 import MonitorIcon from './MonitorIcon'
 import UptimeRing from './UptimeRing'
+import { uptimeText } from '@/util/uptime'
 import { STATUS_WORD, statusOf } from '@/util/status'
 import { spark } from '@/util/visual'
 import { Draw } from './Visual'
@@ -62,7 +63,7 @@ export default function MonitorDetail({
     downTime += (incident.end ?? Date.now() / 1000) - incident.start[0]
   }
 
-  const uptimePercent = (((totalTime - downTime) / totalTime) * 100).toPrecision(4)
+  const uptimePercent = uptimeText(totalTime, downTime)
 
   // Every third point is enough for a 64px line
   const trend = state.latency[monitor.id]

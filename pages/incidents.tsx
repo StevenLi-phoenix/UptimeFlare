@@ -6,9 +6,9 @@ import Header from '@/components/Header'
 import { Select } from '@mantine/core'
 import Footer from '@/components/Footer'
 import { useEffect, useState } from 'react'
-import MaintenanceAlert from '@/components/MaintenanceAlert'
-import NoIncidentsAlert from '@/components/NoIncidents'
-import MonthTimeline, { eventId } from '@/components/MonthTimeline'
+import IncidentHistory from '@/components/IncidentHistory'
+import { History, readHistory } from '@/util/outages'
+import { getFromStore } from '@/worker/src/store'
 import { overlapsMonth } from '@/util/month'
 import { useTranslation } from 'react-i18next'
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconServer } from '@tabler/icons-react'
@@ -52,7 +52,13 @@ function getPrevNextMonth(monthStr: string) {
   }
 }
 
-export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] }) {
+export default function IncidentsPage({
+  monitors,
+  history,
+}: {
+  monitors: MonitorTarget[]
+  history: History
+}) {
   const { t } = useTranslation('common')
   const [selectedMonitor, setSelectedMonitor] = useState<string | null>('')
   const [selectedMonth, setSelectedMonth] = useState(getSelectedMonth())
@@ -122,16 +128,13 @@ export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] 
               clearable
             />
           </div>
-          <MonthTimeline month={selectedMonth} events={monitorFilteredIncidents} />
-          {monitorFilteredIncidents.length === 0 ? (
-            <NoIncidentsAlert />
-          ) : (
-            monitorFilteredIncidents.map((incident, i) => (
-              <div key={i} id={eventId(i)} className="ut-event" tabIndex={-1}>
-                <MaintenanceAlert maintenance={incident} />
-              </div>
-            ))
-          )}
+          <IncidentHistory
+            month={selectedMonth}
+            monitor={selectedMonitor}
+            monitors={monitors}
+            maintenances={monitorFilteredIncidents}
+            history={history}
+          />
         </div>
         <Footer />
       </main>
@@ -146,5 +149,16 @@ export async function getServerSideProps() {
     id: monitor.id,
     name: monitor.name,
   })) as MonitorTarget[]
-  return { props: { monitors } }
+  // Outages: only their times and a shortened reason go to the client, less than the index page
+  let history = readHistory(undefined, [], 0)
+  try {
+    const stored = await getFromStore(process.env as any, 'state')
+    const state = stored ? JSON.parse(stored) : null
+    const ids = monitors.map((monitor) => monitor.id)
+    history = readHistory(state?.incident, ids, state?.lastUpdate)
+  } catch (e) {
+    // the maintenance notices must still show when the store is unreachable
+    console.log('incidents: cannot read monitor state: ' + e)
+  }
+  return { props: { monitors, history } }
 }
