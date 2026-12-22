@@ -15,7 +15,7 @@
   "No Data": "No Data",
   "percent at date": "{{percent}}% at {{date}}",
   "Down for": "Down for {{duration}} (click for detail)",
-  "incidents at": "🚨 {{name}} incidents at {{date}}",
+  "incidents at": "{{name}} incidents at {{date}}",
   "Response times": "Response times(ms)",
   "Upcoming": "[Upcoming] ",
   "Scheduled Maintenance": "Scheduled Maintenance",

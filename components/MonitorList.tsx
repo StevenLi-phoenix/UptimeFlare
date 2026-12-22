@@ -1,5 +1,5 @@
 import { MonitorState, MonitorTarget } from '@/types/config'
-import { Accordion, Card, Center, Text } from '@mantine/core'
+import { Accordion } from '@mantine/core'
 import MonitorDetail from './MonitorDetail'
 import { pageConfig } from '@/uptime.config'
 import { useEffect, useState } from 'react'
@@ -19,14 +19,15 @@ function countDownCount(state: MonitorState, ids: string[]) {
   return downCount
 }
 
-function getStatusTextColor(state: MonitorState, ids: string[]) {
+// Healthy has no hue; only trouble is coloured
+function getStatusTone(state: MonitorState, ids: string[]) {
   let downCount = countDownCount(state, ids)
   if (downCount === 0) {
-    return '#059669'
+    return ''
   } else if (downCount === ids.length) {
-    return '#df484a'
+    return 'lt-badge-red'
   } else {
-    return '#f29030'
+    return 'lt-badge-amber'
   }
 }
 
@@ -58,33 +59,20 @@ export default function MonitorList({
       <Accordion
         multiple
         defaultValue={Object.keys(group)}
-        variant="contained"
+        variant="separated"
+        className="ut-groups"
         value={expandedGroups}
         onChange={(values) => setExpandedGroups(values)}
       >
         {Object.keys(group).map((groupName) => (
           <Accordion.Item key={groupName} value={groupName}>
             <Accordion.Control>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  width: '100%',
-                  alignItems: 'center',
-                }}
-              >
+              <div className="ut-group-head">
                 <div>{groupName}</div>
-                <Text
-                  fw={500}
-                  style={{
-                    display: 'inline',
-                    paddingRight: '5px',
-                    color: getStatusTextColor(state, group[groupName]),
-                  }}
-                >
+                <span className={`lt-badge ${getStatusTone(state, group[groupName])}`}>
                   {group[groupName].length - countDownCount(state, group[groupName])}/
                   {group[groupName].length} {t('Operational')}
-                </Text>
+                </span>
               </div>
             </Accordion.Control>
             <Accordion.Panel>
@@ -93,9 +81,7 @@ export default function MonitorList({
                 .sort((a, b) => group[groupName].indexOf(a.id) - group[groupName].indexOf(b.id))
                 .map((monitor) => (
                   <div key={monitor.id}>
-                    <Card.Section ml="xs" mr="xs">
-                      <MonitorDetail monitor={monitor} state={state} />
-                    </Card.Section>
+                    <MonitorDetail monitor={monitor} state={state} />
                   </div>
                 ))}
             </Accordion.Panel>
@@ -105,29 +91,16 @@ export default function MonitorList({
     )
   } else {
     // Ungrouped monitors
-    content = monitors.map((monitor) => (
-      <div key={monitor.id}>
-        <Card.Section ml="xs" mr="xs">
-          <MonitorDetail monitor={monitor} state={state} />
-        </Card.Section>
+    content = (
+      <div className="lt-card ut-rows">
+        {monitors.map((monitor) => (
+          <div key={monitor.id}>
+            <MonitorDetail monitor={monitor} state={state} />
+          </div>
+        ))}
       </div>
-    ))
+    )
   }
 
-  return (
-    <Center>
-      <Card
-        shadow="sm"
-        padding="lg"
-        radius="md"
-        ml="md"
-        mr="md"
-        mt="xl"
-        withBorder={!groupedMonitor}
-        style={{ width: groupedMonitor ? '897px' : '865px' }}
-      >
-        {content}
-      </Card>
-    </Center>
-  )
+  return <div className="ut-col">{content}</div>
 }

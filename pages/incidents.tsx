@@ -1,10 +1,9 @@
 import Head from 'next/head'
 
-import { Inter } from 'next/font/google'
 import { MaintenanceConfig, MonitorTarget } from '@/types/config'
 import { maintenances, pageConfig } from '@/uptime.config'
 import Header from '@/components/Header'
-import { Box, Button, Center, Container, Group, Select } from '@mantine/core'
+import { Button, Select } from '@mantine/core'
 import Footer from '@/components/Footer'
 import { useEffect, useState } from 'react'
 import MaintenanceAlert from '@/components/MaintenanceAlert'
@@ -12,7 +11,6 @@ import NoIncidentsAlert from '@/components/NoIncidents'
 import { useTranslation } from 'react-i18next'
 
 export const runtime = 'experimental-edge'
-const inter = Inter({ subsets: ['latin'] })
 
 function getSelectedMonth() {
   const hash = window.location.hash.replace('#', '')
@@ -87,46 +85,37 @@ export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] 
         <link rel="icon" href={pageConfig.favicon ?? '/favicon.png'} />
       </Head>
 
-      <main className={inter.className}>
-        <Header
-          style={{
-            marginBottom: '40px',
-          }}
-        />
-        <Center>
-          <Container size="md" style={{ width: '100%' }}>
-            <Group justify="end" mb="md">
-              <Select
-                placeholder={t('Select monitor')}
-                data={monitorOptions}
-                value={selectedMonitor}
-                onChange={setSelectedMonitor}
-                clearable
-                style={{ maxWidth: 300, float: 'right' }}
-              />
-            </Group>
-            <Box>
-              {monitorFilteredIncidents.length === 0 ? (
-                <NoIncidentsAlert />
-              ) : (
-                monitorFilteredIncidents.map((incident, i) => (
-                  <MaintenanceAlert key={i} maintenance={incident} />
-                ))
-              )}
-            </Box>
-            <Group justify="space-between" mt="md">
+      <main>
+        <Header />
+        <div className="ut-col ut-stack">
+          <h1 className="lt-title">{t('Incidents')}</h1>
+          <div className="ut-toolbar">
+            <div className="ut-month">
               <Button variant="default" onClick={() => (window.location.hash = prev)}>
                 {t('Backwards')}
               </Button>
-              <Box style={{ alignSelf: 'center', fontWeight: 500, fontSize: 18 }}>
-                {selectedMonth}
-              </Box>
+              <b>{selectedMonth}</b>
               <Button variant="default" onClick={() => (window.location.hash = next)}>
                 {t('Forward')}
               </Button>
-            </Group>
-          </Container>
-        </Center>
+            </div>
+            <Select
+              placeholder={t('Select monitor')}
+              aria-label={t('Select monitor')}
+              data={monitorOptions}
+              value={selectedMonitor}
+              onChange={setSelectedMonitor}
+              clearable
+            />
+          </div>
+          {monitorFilteredIncidents.length === 0 ? (
+            <NoIncidentsAlert />
+          ) : (
+            monitorFilteredIncidents.map((incident, i) => (
+              <MaintenanceAlert key={i} maintenance={incident} />
+            ))
+          )}
+        </div>
         <Footer />
       </main>
     </>

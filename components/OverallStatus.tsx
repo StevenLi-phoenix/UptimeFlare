@@ -1,6 +1,6 @@
 import { MaintenanceConfig, MonitorTarget } from '@/types/config'
-import { Center, Container, Title, Collapse, Button, Box } from '@mantine/core'
-import { IconCircleCheck, IconAlertCircle, IconPlus, IconMinus } from '@tabler/icons-react'
+import { Collapse } from '@mantine/core'
+import { IconCircleCheck, IconAlertCircle, IconClock } from '@tabler/icons-react'
 import { useEffect, useState } from 'react'
 import MaintenanceAlert from './MaintenanceAlert'
 import { pageConfig } from '@/uptime.config'
@@ -26,18 +26,16 @@ export default function OverallStatus({
   monitors: MonitorTarget[]
 }) {
   const { t } = useTranslation('common')
-  let group = pageConfig.group
-  let groupedMonitor = (group && Object.keys(group).length > 0) || false
-
   let statusString = ''
-  let icon = <IconAlertCircle style={{ width: 64, height: 64, color: '#b91c1c' }} />
+  let tone = 'warn'
   if (state.overallUp === 0 && state.overallDown === 0) {
     statusString = t('No data yet')
   } else if (state.overallUp === 0) {
     statusString = t('All systems not operational')
+    tone = 'bad'
   } else if (state.overallDown === 0) {
     statusString = t('All systems operational')
-    icon = <IconCircleCheck style={{ width: 64, height: 64, color: '#059669' }} />
+    tone = 'ok'
   } else {
     statusString = t('Some systems not operational', {
       down: state.overallDown,
@@ -85,53 +83,56 @@ export default function OverallStatus({
       ),
     }))
 
+  // Old data must not read as all clear (same threshold as the reload above)
+  const stale = currentTime - state.lastUpdate > 300
+  if (stale && tone === 'ok') tone = 'warn'
+  const StatusIcon = tone === 'ok' ? IconCircleCheck : IconAlertCircle
+
   return (
-    <Container size="md" mt="xl">
-      <Center>{icon}</Center>
-      <Title mt="sm" style={{ textAlign: 'center' }} order={1}>
-        {statusString}
-      </Title>
-      <Title mt="sm" style={{ textAlign: 'center', color: '#70778c' }} order={5}>
-        {t('Last updated on', {
-          date: new Date(state.lastUpdate * 1000).toLocaleString(),
-          seconds: currentTime - state.lastUpdate,
-        })}
-      </Title>
+    <div className="ut-col ut-stack">
+      <div className={`lt-hero lt-hero-${tone} ut-hero`}>
+        <StatusIcon aria-hidden />
+        <div>
+          <h1>{statusString}</h1>
+          <p className={stale ? 'ut-stale' : undefined}>
+            {stale && <IconClock aria-hidden />}
+            {t('Last updated on', {
+              date: new Date(state.lastUpdate * 1000).toLocaleString(),
+              seconds: currentTime - state.lastUpdate,
+            })}
+          </p>
+        </div>
+      </div>
 
       {/* Upcoming Maintenance */}
       {upcomingMaintenances.length > 0 && (
-        <>
-          <Title mt="4px" style={{ textAlign: 'center', color: '#70778c' }} order={5}>
+        <div>
+          <p className="ut-upcoming">
             {t('upcoming maintenance', { count: upcomingMaintenances.length })}{' '}
-            <span
-              style={{ textDecoration: 'underline', cursor: 'pointer' }}
+            <button
+              type="button"
+              className="ut-link"
+              aria-expanded={expandUpcoming}
               onClick={() => setExpandUpcoming(!expandUpcoming)}
             >
               {expandUpcoming ? t('Hide') : t('Show')}
-            </span>
-          </Title>
+            </button>
+          </p>
 
           <Collapse in={expandUpcoming}>
-            {upcomingMaintenances.map((maintenance, idx) => (
-              <MaintenanceAlert
-                key={`upcoming-${idx}`}
-                maintenance={maintenance}
-                style={{ maxWidth: groupedMonitor ? '897px' : '865px' }}
-                upcoming
-              />
-            ))}
+            <div className="ut-stack">
+              {upcomingMaintenances.map((maintenance, idx) => (
+                <MaintenanceAlert key={`upcoming-${idx}`} maintenance={maintenance} upcoming />
+              ))}
+            </div>
           </Collapse>
-        </>
+        </div>
       )}
 
       {/* Active Maintenance */}
       {activeMaintenances.map((maintenance, idx) => (
-        <MaintenanceAlert
-          key={`active-${idx}`}
-          maintenance={maintenance}
-          style={{ maxWidth: groupedMonitor ? '897px' : '865px' }}
-        />
+        <MaintenanceAlert key={`active-${idx}`} maintenance={maintenance} />
       ))}
-    </Container>
+    </div>
   )
 }

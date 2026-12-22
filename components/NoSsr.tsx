@@ -14,6 +14,15 @@ const NoSsr = (props: {
     | undefined
 }) => <React.Fragment>{props.children}</React.Fragment>
 
+// shown from the server until the client has rendered
+const Loading = () => (
+  <div className="ut-col ut-stack ut-loading" role="status" aria-busy="true" aria-label="Loading">
+    <div className="lt-skeleton" style={{ height: 96 }} />
+    <div className="lt-skeleton" style={{ height: 320 }} />
+  </div>
+)
+
 export default dynamic(() => Promise.resolve(NoSsr), {
   ssr: false,
+  loading: Loading,
 })

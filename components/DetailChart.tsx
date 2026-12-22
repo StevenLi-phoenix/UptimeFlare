@@ -14,6 +14,7 @@ import 'chartjs-adapter-moment'
 import { MonitorState, MonitorTarget } from '@/types/config'
 import { codeToCountry } from '@/util/iata'
 import { useTranslation } from 'react-i18next'
+import { useComputedColorScheme } from '@mantine/core'
 
 ChartJS.register(
   CategoryScale,
@@ -34,6 +35,14 @@ export default function DetailChart({
   state: MonitorState
 }) {
   const { t } = useTranslation('common')
+  // A canvas cannot use var(): read the tokens, and render again when the system scheme flips
+  useComputedColorScheme('light')
+  const tokens = getComputedStyle(document.documentElement)
+  const token = (name: string) => tokens.getPropertyValue(name).trim()
+  ChartJS.defaults.font.family = token('--lt-font')
+  ChartJS.defaults.color = token('--lt-text-3')
+  ChartJS.defaults.borderColor = token('--lt-border')
+
   const latencyData = state.latency[monitor.id].map((point) => ({
     x: point.time * 1000,
     y: point.ping,
@@ -44,7 +53,8 @@ export default function DetailChart({
     datasets: [
       {
         data: latencyData,
-        borderColor: 'rgb(112, 119, 140)',
+        borderColor: token('--lt-blue'),
+        pointHoverBackgroundColor: token('--lt-blue'),
         borderWidth: 2,
         radius: 0,
         cubicInterpolationMode: 'monotone' as const,
@@ -65,6 +75,11 @@ export default function DetailChart({
     },
     plugins: {
       tooltip: {
+        backgroundColor: token('--lt-contrast'),
+        titleColor: token('--lt-contrast-fg'),
+        bodyColor: token('--lt-contrast-fg'),
+        displayColors: false,
+        cornerRadius: 10,
         callbacks: {
           label: (item: any) => {
             if (item.parsed.y) {
@@ -80,6 +95,7 @@ export default function DetailChart({
         display: true,
         text: t('Response times'),
         align: 'start' as const,
+        font: { weight: 'normal' as const },
       },
     },
     scales: {
@@ -95,7 +111,7 @@ export default function DetailChart({
   }
 
   return (
-    <div style={{ height: '150px' }}>
+    <div className="ut-chart">
       <Line options={options} data={data} />
     </div>
   )

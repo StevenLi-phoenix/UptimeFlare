@@ -1,4 +1,3 @@
-import { Divider } from '@mantine/core'
 import { pageConfig } from '@/uptime.config'
 
 export default function Footer() {
@@ -6,9 +5,9 @@ export default function Footer() {
     '<p style="text-align: center; font-size: 12px; margin-top: 10px;"> Open-source monitoring and status page powered by <a href="https://github.com/lyc8503/UptimeFlare" target="_blank">UptimeFlare</a>, made with ❤ by <a href="https://github.com/lyc8503" target="_blank">lyc8503</a>. </p>'
 
   return (
-    <>
-      <Divider mt="lg" />
-      <div dangerouslySetInnerHTML={{ __html: pageConfig.customFooter ?? defaultFooter }} />
-    </>
+    <div
+      className="ut-col ut-foot"
+      dangerouslySetInnerHTML={{ __html: pageConfig.customFooter ?? defaultFooter }}
+    />
   )
 }

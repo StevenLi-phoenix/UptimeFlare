@@ -102,14 +102,8 @@ export default function DetailBar({
         }
       >
         <div
-          style={{
-            height: '20px',
-            width: '7px',
-            background: getColor(dayPercent, false),
-            borderRadius: '2px',
-            marginLeft: '1px',
-            marginRight: '1px',
-          }}
+          className={dayDownTime > 0 ? 'ut-bar ut-bar-clickable' : 'ut-bar'}
+          style={{ background: getColor(dayPercent, false) }}
           onClick={() => {
             if (dayDownTime > 0) {
               setModalTitle(
@@ -143,16 +137,7 @@ export default function DetailBar({
       >
         {modelContent}
       </Modal>
-      <Box
-        style={{
-          display: 'flex',
-          flexWrap: 'nowrap',
-          marginTop: '10px',
-          marginBottom: '5px',
-        }}
-        visibleFrom="540"
-        ref={barRef}
-      >
+      <Box className="ut-bars" visibleFrom="540" ref={barRef}>
         {uptimePercentBars.slice(Math.floor(Math.max(9 * 90 - barRect.width, 0) / 9), 90)}
       </Box>
     </>

@@ -15,7 +15,7 @@
   "No Data": "沒有資料",
   "percent at date": "{{percent}}% 於 {{date}}",
   "Down for": "事件持續 {{duration}}（點擊查看詳情）",
-  "incidents at": "🚨 {{name}} 於 {{date}} 停運",
+  "incidents at": "{{name}} 於 {{date}} 停運",
   "Response times": "回應時間（毫秒）",
   "Upcoming": "[即將開始] ",
   "Scheduled Maintenance": "預定維護",

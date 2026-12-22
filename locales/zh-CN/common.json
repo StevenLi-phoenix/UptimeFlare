@@ -15,7 +15,7 @@
   "No Data": "暂无数据",
   "percent at date": "{{percent}}% 于 {{date}}",
   "Down for": "故障持续 {{duration}} (点击查看详情)",
-  "incidents at": "🚨 {{name}} 于 {{date}} 不可用",
+  "incidents at": "{{name}} 于 {{date}} 不可用",
   "Response times": "响应时间(ms)",
   "Upcoming": "[即将开始] ",
   "Scheduled Maintenance": "计划维护",
