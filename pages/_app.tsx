@@ -1,5 +1,6 @@
 import '@mantine/core/styles.css'
 import '@/styles/console.css'
+import '@/styles/diagrams.css'
 import type { AppProps } from 'next/app'
 import { MantineProvider } from '@mantine/core'
 import NoSsr from '@/components/NoSsr'

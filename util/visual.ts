@@ -8,6 +8,8 @@ const esc = (value: string) =>
 
 /** Line icons on a 24px grid (Lucide shapes, ISC licence). Drawn with stroke 1.8 and round caps. */
 export const icons = {
+  alert:
+    '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/>',
   browser:
     '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>',

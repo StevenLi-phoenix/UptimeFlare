@@ -33,5 +33,13 @@
   "All": "All",
   "Select monitor": "Select monitor",
   "Backwards": "← Backwards",
-  "Forward": "Forward →"
+  "Forward": "Forward →",
+  "Platform map": "Platform map",
+  "Visitors": "Visitors",
+  "Sites": "Sites",
+  "Other": "Other",
+  "Down": "Down",
+  "Next update in": "Next update in {{time}}",
+  "Timeline": "Timeline",
+  "Now": "Now"
 }

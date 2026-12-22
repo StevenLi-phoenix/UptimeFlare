@@ -33,5 +33,13 @@
   "All": "Tous",
   "Select monitor": "Sélectionner un moniteur",
   "Backwards": "← Précédent",
-  "Forward": "Suivant →"
+  "Forward": "Suivant →",
+  "Platform map": "Carte de la plateforme",
+  "Visitors": "Visiteurs",
+  "Sites": "Sites",
+  "Other": "Autres",
+  "Down": "Hors service",
+  "Next update in": "Prochaine mise à jour dans {{time}}",
+  "Timeline": "Chronologie",
+  "Now": "Maintenant"
 }

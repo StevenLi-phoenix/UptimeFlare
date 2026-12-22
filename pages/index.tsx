@@ -6,6 +6,7 @@ import OverallStatus from '@/components/OverallStatus'
 import Header from '@/components/Header'
 import MonitorList from '@/components/MonitorList'
 import MonitorDetail from '@/components/MonitorDetail'
+import Topology from '@/components/Topology'
 import Footer from '@/components/Footer'
 import { useTranslation } from 'react-i18next'
 import { flow, scene } from '@/util/visual'
@@ -76,7 +77,9 @@ export default function Home({
           </div>
         ) : (
           <div className="ut-stack">
-            <OverallStatus state={state} monitors={monitors} maintenances={maintenances} />
+            <OverallStatus state={state} monitors={monitors} maintenances={maintenances}>
+              <Topology monitors={monitors} state={state} />
+            </OverallStatus>
             <MonitorList monitors={monitors} state={state} />
           </div>
         )}
@@ -103,6 +106,8 @@ export async function getServerSideProps() {
       statusPageLink: monitor?.statusPageLink,
       // @ts-ignore
       hideLatencyChart: monitor?.hideLatencyChart,
+      // the machine the others on the map run on
+      host: monitor.coreReport === true,
     }
   })
 

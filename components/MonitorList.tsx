@@ -5,6 +5,7 @@ import MonitorDetail from './MonitorDetail'
 import { pageConfig } from '@/uptime.config'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FOCUS_EVENT, reveal, rowId, whenSettled } from '@/util/focus'
 
 function countDownCount(state: MonitorState, ids: string[]) {
   let downCount = 0
@@ -75,6 +76,22 @@ export default function MonitorList({
     localStorage.setItem('expandedGroups', JSON.stringify(expandedGroups))
   }, [expandedGroups])
 
+  // The map and the chips point here: open the monitor's group, then show its row
+  const [target, setTarget] = useState<{ id: string } | null>(null)
+  useEffect(() => {
+    const show = (event: Event) => setTarget({ id: (event as CustomEvent<string>).detail })
+    window.addEventListener(FOCUS_EVENT, show)
+    return () => window.removeEventListener(FOCUS_EVENT, show)
+  }, [])
+  useEffect(() => {
+    if (!target) return
+    const owner = Object.keys(group || {}).find((name) => group![name].includes(target.id))
+    if (owner !== undefined && !expandedGroups.includes(owner))
+      setExpandedGroups((open) => [...open, owner])
+    const row = document.getElementById(rowId(target.id))
+    if (row) return whenSettled(row, () => reveal(row))
+  }, [target])
+
   if (groupedMonitor) {
     // Grouped monitors
     content = (
@@ -104,7 +121,7 @@ export default function MonitorList({
                 .filter((monitor) => group[groupName].includes(monitor.id))
                 .sort((a, b) => group[groupName].indexOf(a.id) - group[groupName].indexOf(b.id))
                 .map((monitor) => (
-                  <div key={monitor.id}>
+                  <div key={monitor.id} id={rowId(monitor.id)} tabIndex={-1}>
                     <MonitorDetail monitor={monitor} state={state} />
                   </div>
                 ))}
@@ -118,7 +135,7 @@ export default function MonitorList({
     content = (
       <div className="lt-card ut-rows">
         {monitors.map((monitor) => (
-          <div key={monitor.id}>
+          <div key={monitor.id} id={rowId(monitor.id)} tabIndex={-1}>
             <MonitorDetail monitor={monitor} state={state} />
           </div>
         ))}

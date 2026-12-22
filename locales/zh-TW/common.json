@@ -33,5 +33,13 @@
   "All": "全部",
   "Select monitor": "選取站點",
   "Backwards": "← 上個月",
-  "Forward": "下個月 →"
+  "Forward": "下個月 →",
+  "Platform map": "平台拓撲",
+  "Visitors": "訪客",
+  "Sites": "網站",
+  "Other": "其他",
+  "Down": "離線",
+  "Next update in": "{{time}} 後更新",
+  "Timeline": "時間軸",
+  "Now": "現在"
 }

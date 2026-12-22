@@ -1,14 +1,11 @@
 import { MaintenanceConfig, MonitorState, MonitorTarget } from '@/types/config'
 import { Collapse } from '@mantine/core'
-import {
-  IconCalendarTime,
-  IconChevronDown,
-  IconChevronUp,
-  IconClock,
-  IconServer,
-} from '@tabler/icons-react'
-import { flow, scene } from '@/util/visual'
-import { Draw, duration } from './Visual'
+import { IconCalendarTime, IconChevronDown, IconChevronUp, IconServer } from '@tabler/icons-react'
+import { scene } from '@/util/visual'
+import { Draw } from './Visual'
+import ProbeRing from './ProbeRing'
+import MonitorIcon from './MonitorIcon'
+import { focusMonitor } from '@/util/focus'
 import { useEffect, useState } from 'react'
 import MaintenanceAlert from './MaintenanceAlert'
 import { pageConfig } from '@/uptime.config'
@@ -28,10 +25,13 @@ export default function OverallStatus({
   state,
   maintenances,
   monitors,
+  children,
 }: {
   state: MonitorState
   maintenances: MaintenanceConfig[]
   monitors: MonitorTarget[]
+  /** The platform map, between the summary and the maintenance notices. */
+  children?: React.ReactNode
 }) {
   const { t } = useTranslation('common')
   let statusString = ''
@@ -97,23 +97,14 @@ export default function OverallStatus({
 
   const total = state.overallUp + state.overallDown
   const downMonitors = monitors.filter((m) => state.incident[m.id]?.slice(-1)[0]?.end === null)
-  const updated = t('Last updated on', {
-    date: new Date(state.lastUpdate * 1000).toLocaleString(),
-    seconds: currentTime - state.lastUpdate,
-  })
-
-  // The state as a drawing: a check, a broken line to the server, or lost contact
+  // The state at a glance; which part broke is on the map below
   let drawing: string
   if (total === 0) {
     drawing = scene('clock', { tone: 'warn', motion: 'beat', label: statusString })
   } else if (state.overallDown > 0) {
-    const nodes = [
-      { icon: 'globe' as const, text: '' },
-      { icon: 'server' as const, text: '', tone: tone as 'warn' | 'bad' },
-    ]
-    drawing = flow(statusString, nodes, ['off'])
+    drawing = scene('alert', { tone: tone as 'warn' | 'bad', label: statusString })
   } else if (stale) {
-    drawing = scene('wifiOff', { tone: 'warn', label: updated })
+    drawing = scene('clock', { tone: 'warn', label: statusString })
   } else {
     drawing = scene('check', { tone: 'ok', label: statusString })
   }
@@ -134,16 +125,17 @@ export default function OverallStatus({
             <small>/{total}</small>
           </p>
         )}
-        <p className={`ut-meta${stale ? ' ut-stale' : ''}`} title={updated} aria-label={updated}>
-          {stale ? <IconClock aria-hidden /> : <span className="lt-live" aria-hidden />}
-          <span aria-hidden>{duration(currentTime - state.lastUpdate)}</span>
-        </p>
+        <span className="ut-probe-slot">
+          <ProbeRing lastUpdate={state.lastUpdate} now={currentTime} />
+        </span>
         {downMonitors.length > 0 && (
           <ul className="ut-down-list">
             {downMonitors.slice(0, 6).map((m) => (
               <li key={m.id}>
-                <span className="lt-live ut-live-bad" aria-hidden />
-                {m.name}
+                <button type="button" onClick={() => focusMonitor(m.id)}>
+                  <MonitorIcon id={m.id} />
+                  {m.name}
+                </button>
               </li>
             ))}
             {downMonitors.length > 6 && (
@@ -159,6 +151,8 @@ export default function OverallStatus({
           </ul>
         )}
       </div>
+
+      {children}
 
       {/* Upcoming Maintenance */}
       {upcomingMaintenances.length > 0 && (

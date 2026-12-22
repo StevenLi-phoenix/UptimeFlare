@@ -33,5 +33,13 @@
   "All": "Alle",
   "Select monitor": "Auswählen",
   "Backwards": "← Zurück",
-  "Forward": "Vorwärts →"
+  "Forward": "Vorwärts →",
+  "Platform map": "Plattformübersicht",
+  "Visitors": "Besucher",
+  "Sites": "Websites",
+  "Other": "Sonstige",
+  "Down": "Ausgefallen",
+  "Next update in": "Nächste Aktualisierung in {{time}}",
+  "Timeline": "Zeitleiste",
+  "Now": "Jetzt"
 }

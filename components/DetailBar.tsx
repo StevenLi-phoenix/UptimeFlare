@@ -4,6 +4,8 @@ import { Box, Tooltip, Modal } from '@mantine/core'
 import { useResizeObserver } from '@mantine/hooks'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { daySpans } from '@/util/days'
+import DayBand from './DayBand'
 import { IconAlertTriangle, IconClock, IconWifiOff } from '@tabler/icons-react'
 const moment = require('moment')
 require('moment-precise-range-plugin')
@@ -40,38 +42,27 @@ export default function DetailBar({
     const dayMonitorTime = overlapLen(dayStart, dayEnd, montiorStartTime, currentTime)
     let dayDownTime = 0
 
-    let incidentReasons: string[] = []
-
     for (let incident of state.incident[monitor.id]) {
       const incidentStart = incident.start[0]
       const incidentEnd = incident.end ?? currentTime
 
-      const overlap = overlapLen(dayStart, dayEnd, incidentStart, incidentEnd)
-      dayDownTime += overlap
-
-      // Incident history for the day
-      if (overlap > 0) {
-        for (let i = 0; i < incident.error.length; i++) {
-          let partStart = incident.start[i]
-          let partEnd =
-            i === incident.error.length - 1 ? incident.end ?? currentTime : incident.start[i + 1]
-          partStart = Math.max(partStart, dayStart)
-          partEnd = Math.min(partEnd, dayEnd)
-
-          if (overlapLen(dayStart, dayEnd, partStart, partEnd) > 0) {
-            const startStr = new Date(partStart * 1000).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-            const endStr = new Date(partEnd * 1000).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-            incidentReasons.push(`[${startStr}-${endStr}] ${incident.error[i]}`)
-          }
-        }
-      }
+      dayDownTime += overlapLen(dayStart, dayEnd, incidentStart, incidentEnd)
     }
+
+    const spans = daySpans(state.incident[monitor.id], dayStart, currentTime)
+    const band = (
+      <DayBand
+        dayStart={dayStart}
+        from={Math.max(dayStart, montiorStartTime)}
+        to={Math.min(dayEnd, currentTime)}
+        spans={spans}
+      />
+    )
+    const clock = (time: number) =>
+      new Date(time * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    const incidentReasons = spans.map(
+      (span) => `[${clock(span.from)}-${clock(span.to)}] ${span.error}`
+    )
 
     const dayPercent = (((dayMonitorTime - dayDownTime) / dayMonitorTime) * 100).toPrecision(4)
 
@@ -102,6 +93,7 @@ export default function DetailBar({
                   {moment.preciseDiff(moment(0), moment(dayDownTime * 1000))}
                 </div>
               )}
+              {band}
             </>
           )
         }
@@ -114,6 +106,7 @@ export default function DetailBar({
               setModalTitle(`${monitor.name} · ${new Date(dayStart * 1000).toLocaleDateString()}`)
               setModelContent(
                 <>
+                  {band}
                   {incidentReasons.map((reason, index) => (
                     <div key={index}>{reason}</div>
                   ))}

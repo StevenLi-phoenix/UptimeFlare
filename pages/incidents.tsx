@@ -8,6 +8,8 @@ import Footer from '@/components/Footer'
 import { useEffect, useState } from 'react'
 import MaintenanceAlert from '@/components/MaintenanceAlert'
 import NoIncidentsAlert from '@/components/NoIncidents'
+import MonthTimeline, { eventId } from '@/components/MonthTimeline'
+import { overlapsMonth } from '@/util/month'
 import { useTranslation } from 'react-i18next'
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconServer } from '@tabler/icons-react'
 
@@ -27,12 +29,9 @@ function filterIncidentsByMonth(
   monthStr: string,
   monitors: MonitorTarget[]
 ): (Omit<MaintenanceConfig, 'monitors'> & { monitors: MonitorTarget[] })[] {
+  // every event that touches the month, so one still running from last month is not lost
   return incidents
-    .filter((incident) => {
-      const d = new Date(incident.start)
-      const incidentMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
-      return incidentMonth === monthStr
-    })
+    .filter((incident) => overlapsMonth(incident, monthStr, Date.now()))
     .map((e) => ({
       ...e,
       monitors: (e.monitors || []).map((e) => monitors.find((mon) => mon.id === e)!),
@@ -123,11 +122,14 @@ export default function IncidentsPage({ monitors }: { monitors: MonitorTarget[] 
               clearable
             />
           </div>
+          <MonthTimeline month={selectedMonth} events={monitorFilteredIncidents} />
           {monitorFilteredIncidents.length === 0 ? (
             <NoIncidentsAlert />
           ) : (
             monitorFilteredIncidents.map((incident, i) => (
-              <MaintenanceAlert key={i} maintenance={incident} />
+              <div key={i} id={eventId(i)} className="ut-event" tabIndex={-1}>
+                <MaintenanceAlert maintenance={incident} />
+              </div>
             ))
           )}
         </div>

@@ -9,6 +9,7 @@ import {
   IconServer,
 } from '@tabler/icons-react'
 import { duration, shortTime } from './Visual'
+import MonitorIcon from './MonitorIcon'
 import { MaintenanceConfig, MonitorTarget } from '@/types/config'
 import { pageConfig } from '@/uptime.config'
 import { useTranslation } from 'react-i18next'
@@ -99,6 +100,7 @@ export default function MaintenanceAlert({
           <IconServer role="img" aria-label={t('Affected components')} />
           {maintenance.monitors.map((comp, compIdx) => (
             <span className="lt-badge" key={compIdx}>
+              {comp && <MonitorIcon id={comp.id} />}
               {comp?.name ?? t('MONITOR ID NOT FOUND')}
             </span>
           ))}
