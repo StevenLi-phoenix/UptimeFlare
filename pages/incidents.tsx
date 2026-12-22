@@ -35,7 +35,8 @@ function filterIncidentsByMonth(
     })
     .map((e) => ({
       ...e,
-      monitors: (e.monitors || []).map((e) => monitors.find((mon) => mon.id === e)!),
+      // a maintenance may name a monitor that has since been removed
+      monitors: monitors.filter((mon) => e.monitors?.includes(mon.id)),
     }))
     .sort((a, b) => (new Date(a.start) > new Date(b.start) ? -1 : 1))
 }

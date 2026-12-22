@@ -8,6 +8,11 @@ All notable changes to this fork are documented here. Format: [Keep a Changelog]
 
 - Merged upstream lyc8503/UptimeFlare up to `8035521`: the remote-checker Durable Object name includes its location hint (#223), footer spelling (#225).
 - Dropped the KV monitor: the platform's kvservice is retired on phm (its contract lives in the `api-cf-services` Worker as Workers KV, with no public route), so `https://api.lishuyu.app/kv/health` stops answering.
+- The status and incidents pages take the shared console design of lishuyu.app (`styles/console.css`, tokens copied from the api repository's `packages/ui`): one filled card for the overall state, uptime bars and latency lines per monitor, drawings and icons in place of sentences, dark mode following the system.
+
+### Fixed
+
+- The incidents page no longer crashes when a maintenance names a monitor that is not in the config.
 
 ### Added
 
