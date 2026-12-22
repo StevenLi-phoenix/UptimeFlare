@@ -4,9 +4,11 @@ import { monthRange, overlapsMonth } from '../util/month.ts'
 import {
   cleanReason,
   coverage,
+  dayBars,
+  dayOf,
+  gatherBrief,
   KEPT,
   mergeOutages,
-  outageMarks,
   readHistory,
 } from '../util/outages.ts'
 import { ringShare, uptimeText } from '../util/uptime.ts'
@@ -120,8 +122,14 @@ test('across months: an outage belongs to each month it touches', () => {
     ['2026-10', '2026-11', '2026-12', '2027-01'].map((m) => overlapsMonth(event, m, NOW * 1000)),
     [false, true, true, false]
   )
-  const [mark] = outageMarks([event], monthRange('2026-12'), NOW * 1000)
-  assert.equal(mark.from, 0)
+  // the bars of each month hold only its own part
+  const groups = mergeOutages([out('a', event.start / 1000, event.end / 1000, 'x')])
+  assert.deepEqual(
+    ['2026-11', '2026-12'].map((m) =>
+      dayBars(groups, monthRange(m), NOW).map((bar) => bar.seconds / 3600)
+    ),
+    [[1], [2]]
+  )
 })
 
 test('months are the viewer’s own: the same instant falls differently by time zone', () => {
@@ -167,30 +175,74 @@ test('coverage: full, partial, none, and a record that stopped', () => {
   assert.ok(Math.abs(later.missing[0][0] - 19 / 31) < 0.01)
 })
 
-test('red track: marks never overlap, stay inside, and keep every event', () => {
-  const range = monthRange('2026-12')
-  const events = Array.from({ length: 400 }, (_, i) => {
-    const start = (at(12, 1) + i * 3600) * 1000
-    return { start, end: i === 399 ? null : start + 60_000 }
-  }).concat({ start: at(12, 31, 23, 59) * 1000, end: at(12, 31, 23, 59) * 1000 + 1 })
-  const marks = outageMarks(events, range, (at(12, 31) + DAY) * 1000)
-  assert.ok(marks.length < 40)
-  for (const [i, mark] of marks.entries()) {
-    assert.ok(mark.from >= 0 && mark.to <= 1.000001 && mark.to - mark.from >= 0.0299)
-    if (i) assert.ok(mark.from >= marks[i - 1].to)
+test('day bars: brief failures every day stay small and apart, they do not read as one long outage', () => {
+  // 20 one-minute failures a day for three weeks, as a flapping monitor really left them
+  const outages = Array.from({ length: 21 }, (_, day) =>
+    Array.from({ length: 20 }, (_, i) =>
+      out('a', at(12, day + 1, i), at(12, day + 1, i, 1), 'HTTP 500')
+    )
+  ).flat()
+  const groups = mergeOutages(outages)
+  const bars = dayBars(groups, monthRange('2026-12'), at(12, 22))
+  assert.equal(bars.length, 21)
+  for (const bar of bars) {
+    assert.deepEqual([bar.count, bar.seconds, bar.brief], [20, 1200, true])
+    assert.ok(bar.height < 0.35)
   }
-  assert.equal(marks.flatMap((m) => m.items).length, 401)
-  assert.ok(marks.some((m) => m.ongoing))
+  const { single, days } = gatherBrief(groups)
+  assert.deepEqual([single.length, days.length], [0, 21])
+  assert.deepEqual(days[0].monitors, [{ id: 'a', count: 20 }])
+  assert.equal(days[0].seconds, 1200)
 })
 
-test('red track: brief outages hours apart are not drawn as one long one', () => {
-  const events = Array.from({ length: 20 }, (_, i) => {
-    const start = (at(12, 1) + i * 7 * 3600) * 1000
-    return { start, end: start + 120_000 }
-  })
-  const range = monthRange('2026-12')
-  assert.equal(outageMarks(events, range, NOW * 1000, 0.006).length, 20)
-  assert.ok(outageMarks(events, range, NOW * 1000).length < 20)
+test('day bars: a long outage is cut at midnight, outranks brief ones, and overlap counts once', () => {
+  const groups = mergeOutages([
+    out('a', at(12, 9, 22), at(12, 10, 6), 'x'),
+    out('b', at(12, 10, 5), at(12, 10, 5, 1), 'y'),
+    out('b', at(12, 10, 9), at(12, 10, 9, 2), 'y'),
+  ])
+  const [ninth, tenth, ...rest] = dayBars(groups, monthRange('2026-12'), NOW)
+  assert.equal(rest.length, 0)
+  assert.deepEqual([ninth.day, ninth.seconds, ninth.brief], [at(12, 9), 7200, false])
+  assert.deepEqual(
+    [tenth.day, tenth.seconds, tenth.brief, tenth.count],
+    [at(12, 10), 6 * 3600 + 120, false, 3]
+  )
+  assert.equal(tenth.height, 1)
+  assert.deepEqual(tenth.names, ['b', 'a'])
+})
+
+test('day bars: a running outage reaches the last check, and is marked only on that day', () => {
+  const groups = mergeOutages([out('a', at(12, 18, 12), null, 'x')])
+  const bars = dayBars(groups, monthRange('2026-12'), at(12, 20, 6))
+  assert.deepEqual(
+    bars.map((bar) => [bar.seconds / 3600, bar.ongoing]),
+    [
+      [12, false],
+      [24, false],
+      [6, true],
+    ]
+  )
+})
+
+test('brief outages: only two or more of a day are gathered, longer and running ones stay apart', () => {
+  const groups = mergeOutages([
+    out('a', at(12, 1, 8), at(12, 1, 8, 1), 'x'),
+    out('a', at(12, 2, 8), at(12, 2, 8, 3), 'x'),
+    out('b', at(12, 2, 9), at(12, 2, 9, 1), 'y'),
+    out('a', at(12, 2, 10), at(12, 2, 10, 4), 'x'),
+    out('c', at(12, 2, 11), null, 'z'),
+  ])
+  const { single, days } = gatherBrief(groups)
+  assert.deepEqual(
+    single.map((group) => group.start),
+    [at(12, 2, 11), at(12, 2, 10), at(12, 1, 8)]
+  )
+  assert.equal(days.length, 1)
+  assert.equal(days[0].day, dayOf(at(12, 2, 23)))
+  assert.deepEqual([days[0].seconds, days[0].reasons.sort()], [240, ['x', 'y']])
+  // nothing is lost between the two lists
+  assert.equal(single.length + days[0].groups.length, groups.length)
 })
 
 test('uptime: the ring is to scale, with a 2% gap at least below 100%', () => {

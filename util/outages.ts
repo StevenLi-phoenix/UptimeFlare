@@ -129,36 +129,121 @@ export function coverage(
   }
 }
 
-export type Mark = { from: number; to: number; items: number[]; ongoing: boolean }
+/** An outage no longer than this is a brief one: a probe or two that failed. */
+export const BRIEF = 180
+
+const isBrief = (group: OutageGroup) => group.end !== null && group.end - group.start <= BRIEF
+
+/** Midnight of the viewer's day `seconds` is in, in seconds. */
+export function dayOf(seconds: number): number {
+  const date = new Date(seconds * 1000)
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime() / 1000
+}
+
+/** The brief outages of one day, told as one: how often, how long together, and at which hours. */
+export type BriefDay = {
+  day: number
+  /** Newest first. */
+  groups: OutageGroup[]
+  /** Most often first. */
+  monitors: { id: string; count: number }[]
+  /** Down time together; outages at the same time count once. */
+  seconds: number
+  reasons: string[]
+}
+
+/** Seconds covered by any of these spans. */
+function covered(spans: [number, number][]): number {
+  let total = 0
+  let reached = -Infinity
+  for (const [from, to] of [...spans].sort((a, b) => a[0] - b[0])) {
+    total += Math.max(0, to - Math.max(from, reached))
+    reached = Math.max(reached, to)
+  }
+  return total
+}
+
+/** Two or more brief outages of a day become one entry; the others stay on their own. */
+export function gatherBrief(groups: readonly OutageGroup[]): {
+  single: OutageGroup[]
+  days: BriefDay[]
+} {
+  const byDay = new Map<number, OutageGroup[]>()
+  for (const group of groups)
+    if (isBrief(group)) {
+      const day = dayOf(group.start)
+      byDay.set(day, [...(byDay.get(day) ?? []), group])
+    }
+  const days: BriefDay[] = []
+  byDay.forEach((list, day) => {
+    if (list.length < 2) return
+    const counts = new Map<string, number>()
+    for (const group of list)
+      for (const { id } of group.monitors) counts.set(id, (counts.get(id) ?? 0) + 1)
+    days.push({
+      day,
+      groups: [...list].sort((a, b) => b.start - a.start),
+      monitors: Array.from(counts, ([id, count]) => ({ id, count })).sort(
+        (a, b) => b.count - a.count
+      ),
+      seconds: covered(list.map((group) => [group.start, group.end!])),
+      reasons: Array.from(new Set(list.flatMap((group) => group.reasons))),
+    })
+  })
+  const gathered = new Set(days.map((entry) => entry.day))
+  return {
+    single: groups.filter((group) => !isBrief(group) || !gathered.has(dayOf(group.start))),
+    days,
+  }
+}
+
+export type DayBar = {
+  /** Midnight, seconds. */
+  day: number
+  /** How long something was down that day. */
+  seconds: number
+  /** 0 to 1, see FULL_DAY. */
+  height: number
+  /** Outages that touch the day. */
+  count: number
+  brief: boolean
+  ongoing: boolean
+  names: string[]
+}
+
+/** A bar this many seconds long, or the worst day of the month if that is more, is full height. */
+const FULL_DAY = 4 * 3600
 
 /**
- * The red track of a month: each outage at least `min` wide, ones that would touch drawn as one.
- * `items` are indexes into `events`, in their order. Times of `events` are ms.
+ * One bar per day something was down. Height is the square root of the time, so a few minutes stay
+ * visible next to a bad day and still look like little.
  */
-export function outageMarks(
-  events: readonly { start: number; end: number | null }[],
+export function dayBars(
+  groups: readonly OutageGroup[],
   [first, next]: [number, number],
-  asOf: number,
-  min = 0.03
-): Mark[] {
-  const clamp = (x: number) => Math.min(1, Math.max(0, x))
-  const marks = events
-    .map((event, index) => {
-      const start = clamp((event.start - first) / (next - first))
-      const to = clamp(((event.end ?? Math.max(event.start, asOf)) - first) / (next - first))
-      const from = Math.min(start, 1 - min)
-      return { from, to: Math.max(to, from + min), items: [index], ongoing: event.end === null }
+  asOf: number
+): DayBar[] {
+  const bars: DayBar[] = []
+  const date = new Date(first)
+  for (; date.getTime() < next; date.setDate(date.getDate() + 1)) {
+    const day = date.getTime() / 1000
+    const after = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime() / 1000
+    const reach = (group: OutageGroup) => group.end ?? Math.max(group.start, asOf)
+    const here = groups.filter(
+      (group) => group.start < after && (group.start >= day || reach(group) > day)
+    )
+    if (!here.length) continue
+    bars.push({
+      day,
+      seconds: covered(here.map((g) => [Math.max(g.start, day), Math.min(reach(g), after)])),
+      height: 0,
+      count: here.length,
+      brief: here.every(isBrief),
+      ongoing: here.some((group) => group.end === null && asOf < after),
+      names: Array.from(new Set(here.flatMap((group) => group.monitors.map((m) => m.id)))),
     })
-    .sort((a, b) => a.from - b.from)
-  const joined: Mark[] = []
-  for (const mark of marks) {
-    const last = joined[joined.length - 1]
-    if (last && mark.from < last.to) {
-      last.to = Math.max(last.to, mark.to)
-      last.items.push(...mark.items)
-      last.ongoing ||= mark.ongoing
-    } else joined.push(mark)
   }
-  joined.forEach((mark) => mark.items.sort((a, b) => a - b))
-  return joined
+  const full = Math.max(FULL_DAY, ...bars.map((bar) => bar.seconds))
+  for (const bar of bars) bar.height = Math.max(0.12, Math.sqrt(bar.seconds / full))
+  return bars
 }
